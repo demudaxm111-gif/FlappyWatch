@@ -1,0 +1,14 @@
+name: Build watchOS
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - run: xcodegen generate
+      - run: xcodebuild -project FlappyWatch.xcodeproj -scheme FlappyWatch -configuration Release -sdk watchos -destination 'generic/platform=watchOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FlappyWatch-unsigned
+          path: build/Build/Products/Release-watchos/FlappyWatch.app
