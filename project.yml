@@ -1,0 +1,18 @@
+name: FlappyWatch
+options:
+  deploymentTarget:
+    watchOS: '10.0'
+targets:
+  FlappyWatch:
+    type: application
+    platform: watchOS
+    sources: [Game]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.demudaxm111.flappywatch
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_WKApplication: YES
+        INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Flappy Watch
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        TARGETED_DEVICE_FAMILY: 4
