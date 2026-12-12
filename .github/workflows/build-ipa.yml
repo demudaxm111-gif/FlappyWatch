@@ -1,0 +1,78 @@
+name: Build FlappyWatch IPA
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - name: Prepare companion project
+        run: |
+          mkdir -p Companion
+          cat > Companion/Companion.swift <<'SWIFT'
+          import SwiftUI
+          @main struct CompanionApp: App {
+              var body: some Scene {
+                  WindowGroup {
+                      VStack(spacing: 16) {
+                          Text("Flappy Watch").font(.largeTitle.bold())
+                          Text("Play on your Apple Watch!")
+                      }.padding()
+                  }
+              }
+          }
+          SWIFT
+          cat > project.yml <<'YAML'
+          name: FlappyWatch
+          options:
+            deploymentTarget:
+              iOS: '16.0'
+              watchOS: '10.0'
+          targets:
+            FlappyWatch:
+              type: application
+              platform: watchOS
+              sources: [Game]
+              settings:
+                base:
+                  PRODUCT_BUNDLE_IDENTIFIER: com.demudaxm111.flappywatch.watchkitapp
+                  GENERATE_INFOPLIST_FILE: YES
+                  INFOPLIST_KEY_WKApplication: YES
+                  INFOPLIST_KEY_WKCompanionAppBundleIdentifier: com.demudaxm111.flappywatch
+                  INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp: YES
+                  INFOPLIST_KEY_CFBundleDisplayName: Flappy Watch
+                  ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+                  TARGETED_DEVICE_FAMILY: 4
+                  MARKETING_VERSION: '1.0'
+                  CURRENT_PROJECT_VERSION: '1'
+            Companion:
+              type: application
+              platform: iOS
+              sources: [Companion]
+              settings:
+                base:
+                  PRODUCT_BUNDLE_IDENTIFIER: com.demudaxm111.flappywatch
+                  GENERATE_INFOPLIST_FILE: YES
+                  INFOPLIST_KEY_CFBundleDisplayName: Flappy Watch
+                  INFOPLIST_KEY_UILaunchScreen_Generation: YES
+                  TARGETED_DEVICE_FAMILY: 1
+                  MARKETING_VERSION: '1.0'
+                  CURRENT_PROJECT_VERSION: '1'
+          YAML
+          xcodegen generate
+      - name: Build Watch app
+        run: xcodebuild -project FlappyWatch.xcodeproj -scheme FlappyWatch -configuration Release -sdk watchos -destination 'generic/platform=watchOS' -derivedDataPath watch-build CODE_SIGNING_ALLOWED=NO build
+      - name: Build iPhone companion
+        run: xcodebuild -project FlappyWatch.xcodeproj -scheme Companion -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath phone-build CODE_SIGNING_ALLOWED=NO build
+      - name: Package IPA
+        run: |
+          mkdir -p Payload
+          cp -R phone-build/Build/Products/Release-iphoneos/Companion.app Payload/
+          mkdir -p Payload/Companion.app/Watch
+          cp -R watch-build/Build/Products/Release-watchos/FlappyWatch.app Payload/Companion.app/Watch/
+          /usr/bin/zip -qry FlappyWatch.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FlappyWatch-IPA
+          path: FlappyWatch.ipa
+          if-no-files-found: error
